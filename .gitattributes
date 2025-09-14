@@ -1,0 +1,2 @@
+rubiks_cube_solver/solver/pdb/dbs/* binary
+*.pdb filter=lfs diff=lfs merge=lfs -text

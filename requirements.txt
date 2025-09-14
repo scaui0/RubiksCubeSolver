@@ -1,0 +1,12 @@
+PyQt6
+pydantic
+fastapi
+fastapi[standard]
+websockets
+tensorflow
+typer
+requests
+uvicorn
+numpy
+httpx
+starlette
