@@ -11,7 +11,6 @@ from time import sleep
 import websockets
 from websockets import ConnectionClosedError
 
-
 CUBE_COLORS = {
     "r": [255, 0, 0],
     "o": [0, 20, 0],
@@ -21,8 +20,16 @@ CUBE_COLORS = {
     "y": [255, 200, 0]
 }
 
-
 DEFAULT_CUBE_STRING = "wywywywywororororogbgbgbgbgrororororbgbgbgbgbywywywywy"
+
+DEFAULT_COLORS = [[151, 172, 171], [15, 17, 15], [27, 62, 28], [23, 47, 88], [100, 85, 42], [15, 17, 13], [14, 16, 15],
+                  [96, 83, 45], [163, 183, 186], [14, 17, 14], [148, 171, 166], [21, 64, 30], [130, 139, 155],
+                  [15, 18, 15], [20, 22, 18], [34, 16, 14], [150, 125, 51], [16, 18, 14], [147, 167, 171], [13, 16, 13],
+                  [45, 25, 17], [22, 45, 84], [17, 38, 76], [24, 74, 31], [24, 68, 34], [27, 66, 28], [34, 20, 16],
+                  [22, 41, 85], [153, 155, 184], [69, 27, 24], [93, 39, 21], [83, 34, 22], [13, 32, 67], [17, 42, 81],
+                  [26, 73, 30], [110, 102, 39], [163, 184, 185], [28, 75, 35], [22, 45, 82], [31, 16, 13], [26, 59, 34],
+                  [79, 34, 22], [17, 42, 81], [55, 24, 20], [22, 69, 33], [133, 115, 49], [127, 110, 50], [96, 83, 46],
+                  [17, 42, 79], [141, 161, 158], [147, 169, 164], [141, 124, 51], [98, 86, 38], [14, 17, 14]]
 
 
 def cube_string_to_colors(cube_string):
@@ -47,7 +54,7 @@ def connection():
                 colors = input("Scanning cube... Enter or use default ")
                 # Convert the cube to colors that can be evaluated by the server.
                 colors = cube_string_to_colors(DEFAULT_CUBE_STRING if not colors else colors)
-                return_value = {"colors": colors}
+                return_value = {"colors": DEFAULT_COLORS}
 
             case {"type": "run_moves", "moves": moves}:
                 # FIXME: the robot should implement the robot move design. So different robots could use other protocols
@@ -66,7 +73,7 @@ def connection():
 
 async def main():
     try:
-        async with websockets.connect("ws://localhost:3457/solve_cube") as ws:
+        async with websockets.connect("ws://localhost:3457/robot") as ws:
             conn = connection()
             next(conn)  # Initialize connection
 

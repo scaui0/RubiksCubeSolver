@@ -17,8 +17,6 @@ from logging import getLogger
 from pathlib import Path
 from queue import Queue, Empty
 
-# noinspection PyUnresolvedReferences
-from .._preload_tensorflow import tensorflow  # This line has to be executed before PyQt is imported!
 import starlette.websockets
 import uvicorn
 from PyQt6 import uic
@@ -26,11 +24,12 @@ from PyQt6.QtCore import pyqtSignal, QObject, QThread, Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QMainWindow
 from fastapi import FastAPI, WebSocket
 
-from rubiks_cube_solver import run_move, Color, print_cube
-from rubiks_cube_solver.api.translate_to_robot_moves import to_robot_moves, CubeRotation, replace_slice_moves
-from rubiks_cube_solver.entry_point import EntryPoint as BaseEntryPoint, SolvingAlgorithm, CorrectionAlgorithm
-from rubiks_cube_solver.indexing import is_cube_valid
+from .util import get_original_index
 from .widgets import Progress, BlockingDialog
+from .. import run_move, Color, print_cube
+from ..api.translate_to_robot_moves import to_robot_moves, CubeRotation, replace_slice_moves
+from ..entry_point import EntryPoint as BaseEntryPoint, SolvingAlgorithm, CorrectionAlgorithm
+from ..indexing import is_cube_valid
 
 
 def setup_close_signals():
@@ -47,16 +46,6 @@ setup_close_signals()
 
 logger = getLogger(__name__)
 logger.info("Started")
-
-
-def get_original_index(nested_list, flat_index):
-    count = 0
-    for i, sublist in enumerate(nested_list):
-        if count + len(sublist) > flat_index:
-            return i
-        count += len(sublist)
-    return count
-
 
 ROBOT_CONFIG = {"start_moves_before_scanning": [{"type": "rotate_cube_with_arm", "times": 4}]}
 START_COMMANDS = (

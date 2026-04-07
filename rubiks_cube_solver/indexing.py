@@ -2,6 +2,7 @@ import math
 from collections import Counter
 from functools import cache
 
+from rubiks_cube_solver import Color
 from rubiks_cube_solver.cube import CORNERS, SOLVED_CORNERS, EDGES, SOLVED_EDGES
 
 
@@ -56,14 +57,43 @@ def all_equal(args):
     return len(set(args)) == 1
 
 
+CENTER_POSITIONS = (4, 13, 22, 31, 40, 49)
+OPPOSITE_CENTER_POSITIONS = {
+    4: 49,
+    49: 4,
+    13: 31,
+    31: 13,
+    22: 40,
+    40: 22
+}
+OPPOSITE_COLORS = {
+    Color.RED: Color.ORANGE,
+    Color.ORANGE: Color.RED,
+    Color.BLUE: Color.GREEN,
+    Color.GREEN: Color.BLUE,
+    Color.WHITE: Color.YELLOW,
+    Color.YELLOW: Color.WHITE
+}
+
+
+def centers_are_valid(cube):
+    center_colors = tuple(cube[i] for i in CENTER_POSITIONS)
+    for pos, color in zip(CENTER_POSITIONS, center_colors):
+        if cube[OPPOSITE_CENTER_POSITIONS[pos]] != OPPOSITE_COLORS[color]:
+            return False
+
+    return True
+
+
 def is_cube_valid(cube):
     return (
             parity(list(get_corner_index(cube))) == parity(list(get_edge_index(cube)))
             and sum(get_corner_orientation(cube)) % 3 == 0
             and sum(get_edge_orientation(cube)) % 2 == 0
-            and all_different(cube[i] for i in (4, 13, 22, 31, 40, 49))
+            and all_different(cube[i] for i in CENTER_POSITIONS)
             and all_equal(cube.count(i) for i in range(6))
             and set(Counter(cube).values()) == {9}
+            and centers_are_valid(cube)
     )
 
 

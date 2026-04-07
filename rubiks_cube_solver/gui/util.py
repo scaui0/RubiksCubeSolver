@@ -19,3 +19,12 @@ def cube_cords(size=50):
             assert False
 
         yield (x * size, line * size), ((x + 1) * size, (line + 1) * size)
+
+
+def get_original_index(nested_list, flat_index):
+    count = 0
+    for i, sublist in enumerate(nested_list):
+        if count + len(sublist) > flat_index:
+            return i
+        count += len(sublist)
+    return count

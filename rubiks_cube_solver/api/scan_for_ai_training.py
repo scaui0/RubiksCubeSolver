@@ -25,7 +25,7 @@ async def scan_cube_for_ai_training(web_socket: WebSocket):
 
             result.append([[r, g, b, correct.name[0]] for r, g, b, correct in cube_colors])
 
-        (Path(__file__).parent.parent / "color_detection/colors.db.json").write_text(
+        (Path(__file__).parent.parent / "color_detection/raw_colors.json").write_text(
             json.dumps(result, indent=2), encoding="utf-8"
         )
 

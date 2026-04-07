@@ -1,14 +1,11 @@
 import logging
 import time
-from typing import Annotated
 
 from pydantic import IPvAnyAddress
 from typer import Option, Argument, Typer, BadParameter
 
 from rubiks_cube_solver import run_moves, new, random_moves, FACE_MOVES, is_solved
 from rubiks_cube_solver.entry_point import EntryPoint, SolvingAlgorithm
-
-
 
 entry_point = EntryPoint()
 app = Typer(no_args_is_help=True)
@@ -108,7 +105,6 @@ def loop(moves: list[str], limit: int = 10_000):
     print(f"The moves {_moves_to_string(moves)} ran {i} times until the cube was solved again.")
 
 
-
 @app.command("to-string", help="Tool to recreate moves from a string. Developer only!")
 def to_string(moves: list[str]):
     moves[0] = moves[0][1:]
@@ -141,10 +137,9 @@ def api(
         host: str = Argument("192.168.137.1", callback=_validate_host),
         port: int = Argument(3457, min=1, max=65535),
 ):
-    # import rubiks_cube_solver._preload_tensorflow
     import uvicorn
 
-    from rubiks_cube_solver.api.new import app
+    from rubiks_cube_solver.api import app
     uvicorn.run(app, port=port, host=host)
 
 
@@ -168,55 +163,6 @@ def api_gui(
 
     main(screen, fullscreen, automatic_mode, host, port)
 
-
-ai = Typer(no_args_is_help=True)
-
-COLOR_NAMES = ["White", "Orange", "Green", "Red", "Blue", "Yellow"]
-
-
-def _make_prediction_table(probabilities):
-    header = " | ".join(f"{name:^7}" for name in COLOR_NAMES)
-    values = " | ".join(f"{prob:^7.1f}" for prob in probabilities)
-    return header + "\n" + values
-
-
-@ai.command("session", help="Starts a new interactive ai session.")
-def ai_session():
-    entry_point.initialize_color_detection()
-    while True:
-        user_input = input(">>> ").split(" ")
-        if user_input == [""]:
-            return
-
-        if len(user_input) != 3:
-            print(f"Invalid numbers: expected 3, got {len(user_input)}. Numbers are separated with spaces.")
-            continue
-        try:
-            r, g, b = tuple(map(int, user_input))
-        except ValueError:
-            print("Can't convert input to numbers!")
-            continue
-        if not all(0 <= v <= 255 for v in (r, g, b)):
-            print("Value not in range(0, 255)!")
-            continue
-
-        ai_predict(r, g, b)  # Just calls another command with a similar function.
-
-
-@ai.command("predict", help="Predicts the color of the gives RGB values.")
-def ai_predict(
-        r: int = Argument(min=0, max=255),
-        g: int = Argument(min=0, max=255),
-        b: int = Argument(min=0, max=255)
-):
-    probabilities = entry_point.predict_color_probabilities(r, g, b)
-    predicted_color = entry_point.predict_color(r, g, b)
-
-    print(_make_prediction_table(p * 100 for p in probabilities))
-    print(f"Predicted: {COLOR_NAMES[predicted_color]}")
-
-
-app.add_typer(ai, name="ai", help="The AI subcommand for interacting with the color detection model.")
 
 if __name__ == '__main__':
     app()

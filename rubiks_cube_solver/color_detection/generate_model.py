@@ -1,90 +1,68 @@
 import json
-from itertools import chain
 from pathlib import Path
 
 import numpy as np
-# from matplotlib import pyplot as plt
-from tensorflow.keras.callbacks import EarlyStopping
-from tensorflow.keras.layers import Dense, Input
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.optimizers import Adam
-from tensorflow.keras.utils import to_categorical
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
 
-from . import MODEL_PATH_DEFAULT
-
-
-COLOR_TO_INT = {
-    "W": 0,
-    "O": 1,
-    "G": 2,
-    "R": 3,
-    "B": 4,
-    "Y": 5
-}
+from . import MODEL_PATH_DEFAULT, DEVICE, ColorModel, COLOR_TO_INT
 
 
 def load_data():
-    raw = json.loads((Path(__file__).parent / "colors.db.json").read_text("utf-8"))
-    raw = list((chain(raw)))
+    """Load JSON and return (x: float32 numpy, y: int64 numpy)."""
+    path = Path(__file__).parent / "color_samples.json"
+    samples = json.loads(path.read_text(encoding="utf-8"))
 
-    data = np.array(raw)
-    return (data[:, :-1].astype(float) / 255.0,
-            to_categorical(np.vectorize(COLOR_TO_INT.get)(data[:, -1]), num_classes=6))
+    # print(np.array(np.array(samples, dtype=object)[:, 0, :], dtype=np.uint8))
+    x = np.stack([np.array(s[0], dtype=np.float32) / 255.0 for s in samples])
+    y = np.stack([np.array(list(map(COLOR_TO_INT.get, s[1])), dtype=np.uint8) for s in samples])
 
-
-def show_diagramm(history):
-    loss = history.history['loss']
-    accuracy = history.history['accuracy']
-    epochs = range(1, len(loss) + 1)
-
-    plt.figure(figsize=(10, 4))
-
-    # Loss-Diagramm
-    plt.subplot(1, 2, 1)
-    plt.plot(epochs, loss, label='Training Loss', marker='o')
-    plt.xlabel('Epochs')
-    plt.ylabel('Loss')
-    plt.title('Loss während des Trainings')
-    plt.legend()
-
-    # Genauigkeits-Diagramm
-    plt.subplot(1, 2, 2)
-    plt.plot(epochs, accuracy, label='Training Accuracy', marker='o')
-    plt.xlabel('Epochs')
-    plt.ylabel('Accuracy')
-    plt.title('Genauigkeit während des Trainings')
-    plt.legend()
-
-    plt.tight_layout()
-    plt.show()
+    return x, y
 
 
-EPOCHS = 100
 EPOCHS = 500
 BATCH_SIZE = 128
+LR = 1e-3
 
 
 def generate_model():
     x_train, y_train = load_data()
 
-    model = Sequential([
-        Input((3,)),
-        Dense(32, activation="relu"),
-        Dense(64, activation="relu"),
-        Dense(16, activation="relu"),
-        Dense(6, activation="softmax")
-    ])
+    x_tensor = torch.from_numpy(x_train).to(device=DEVICE)
+    y_tensor = torch.from_numpy(y_train).to(device=DEVICE)
 
-    model.compile(
-        optimizer="adam",  # Adam(learning_rate=0.0001)
-        loss="categorical_crossentropy",
-        metrics=["accuracy"]
-    )
+    dataset = TensorDataset(x_tensor, y_tensor)
+    loader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True)
 
-    history = model.fit(x_train, y_train, epochs=EPOCHS, batch_size=BATCH_SIZE,)
-    model.save(MODEL_PATH_DEFAULT)
-    # show_diagramm(history)
+    model = ColorModel().to(DEVICE)
+    optimizer = torch.optim.Adam(model.parameters(), lr=LR)
+    criterion = nn.CrossEntropyLoss()
+
+    model.train()
+    for epoch in range(1, EPOCHS + 1):
+        epoch_loss = 0.0
+        correct = 0
+        total = 0
+        for xb, yb in loader:
+            optimizer.zero_grad()
+            # print(xb)
+            yb = yb.view(-1, 54)
+            out = model(xb).view(-1, 54, 6)
+            loss = criterion(out.view(-1, 6), yb.view(-1))
+            loss.backward()
+            optimizer.step()
+
+            epoch_loss += loss.item() * xb.size(0)
+            pred = out.argmax(dim=2)
+            correct += (pred == yb).sum().item()
+            total += yb.size(0)
+
+        if epoch % 10 == 0 or epoch == 1:
+            print(f"Epoch {epoch}/{EPOCHS} Loss: {epoch_loss / total:.4f} Acc: {correct / total:.4f}")
+
+    torch.save(model.state_dict(), MODEL_PATH_DEFAULT)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     generate_model()
